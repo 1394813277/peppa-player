@@ -1,0 +1,28 @@
+# Subtitle and media assets are deployed separately and should not be pushed.
+config.js
+*.srt
+matched-subtitles/
+matched-subtitles-fixed/
+
+# Generated subtitle matching reports.
+subtitle-match-report*.json
+
+# Video/audio files.
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.m4v
+*.mp3
+*.m4a
+*.aac
+*.flac
+
+# Local OS/editor noise.
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/

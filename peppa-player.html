@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Peppa Pig Player</title>
+  <style>
+    :root {
+      --app-height: 100dvh;
+      color-scheme: dark;
+      --bg: #101316;
+      --panel: #1b2026;
+      --panel-strong: #232a32;
+      --text: #f4f6f8;
+      --muted: #a8b0ba;
+      --accent: #67b7ff;
+      --accent-soft: rgba(103, 183, 255, 0.16);
+      --border: #303844;
+      --active-border: #67b7ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: var(--app-height);
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(100%, 1100px);
+      height: var(--app-height);
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .watch-layout {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 14px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 0;
+    }
+
+    .back-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--accent);
+      font-size: 30px;
+      line-height: 1;
+      text-decoration: none;
+    }
+
+    .back-button:hover,
+    .back-button:focus-visible {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    h1 {
+      margin: 0;
+      min-width: 0;
+      flex: 1 1 auto;
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1.15;
+      letter-spacing: 0;
+      overflow: hidden;
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: none;
+    }
+
+    .player {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #000;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+
+    .subtitle-panel {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .subtitle-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-strong);
+    }
+
+    .subtitle-title {
+      display: none;
+    }
+
+    .subtitle-head strong {
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .subtitle-head span {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .offset-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .offset-button {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .offset-button:hover,
+    .offset-button:focus-visible {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    .offset-value {
+      min-width: 74px;
+      color: var(--accent);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .subtitle-list {
+      height: auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      user-select: text;
+      -webkit-user-select: text;
+      scroll-behavior: smooth;
+      padding: 8px;
+    }
+
+    .subtitle-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      gap: 12px;
+      width: 100%;
+      margin: 0;
+      padding: 11px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .subtitle-row:hover,
+    .subtitle-row:focus-visible {
+      background: rgba(255, 255, 255, 0.055);
+      outline: none;
+    }
+
+    .subtitle-row.is-active {
+      border-color: var(--active-border);
+      background: var(--accent-soft);
+    }
+
+    .subtitle-time {
+      color: var(--accent);
+      font-size: 13px;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subtitle-text {
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      }
+
+      .titlebar,
+      .subtitle-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .titlebar {
+        align-items: center;
+        flex-direction: row;
+      }
+
+      h1 {
+        font-size: clamp(18px, 6vw, 26px);
+        text-align: right;
+      }
+
+      .subtitle-row {
+        grid-template-columns: 60px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 560px) {
+      body {
+        min-height: var(--app-height);
+        overflow: hidden;
+      }
+
+      main {
+        width: 100%;
+        height: var(--app-height);
+        padding: 8px 10px;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .titlebar {
+        min-height: 28px;
+        margin-bottom: 0;
+        gap: 10px;
+      }
+
+      .back-button {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        font-size: 24px;
+      }
+
+      h1 {
+        font-size: clamp(16px, 2.5vw, 22px);
+        max-width: calc(100vw - 70px);
+      }
+
+      .watch-layout {
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.9fr);
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        overflow: hidden;
+        min-height: 0;
+        gap: 10px;
+      }
+
+      .player {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        align-self: stretch;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+      }
+
+      video {
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+      }
+
+      .subtitle-panel {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100%;
+        max-height: none;
+        align-self: stretch;
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .subtitle-head {
+        min-height: 42px;
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .subtitle-head span {
+        display: none;
+      }
+
+      .offset-controls {
+        gap: 6px;
+      }
+
+      .offset-button {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+      }
+
+      .offset-value {
+        min-width: 60px;
+        font-size: 13px;
+      }
+
+      .subtitle-list {
+        height: auto;
+        min-height: 0;
+        min-width: 0;
+        padding: 6px;
+      }
+
+      .subtitle-row {
+        grid-template-columns: 58px minmax(0, 1fr);
+        gap: 8px;
+        padding: 8px;
+        border-radius: 8px;
+      }
+
+      .subtitle-time {
+        font-size: 12px;
+      }
+
+      .subtitle-text {
+        font-size: 14px;
+        line-height: 1.45;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 430px) {
+      main {
+        padding: 6px 10px;
+      }
+
+      .titlebar {
+        min-height: 30px;
+      }
+
+      .watch-layout {
+        grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.85fr);
+      }
+
+      video,
+      .subtitle-panel {
+        max-height: 100%;
+      }
+    }
+
+    @media (orientation: landscape) and (min-height: 561px) {
+      main {
+        width: min(100%, 1280px);
+      }
+
+      .watch-layout {
+        grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.9fr);
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        overflow: hidden;
+      }
+
+      .subtitle-panel {
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .subtitle-list {
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="titlebar">
+      <a class="back-button" href="list.html" aria-label="返回列表">&lt;</a>
+      <h1 id="title">Peppa Pig</h1>
+    </div>
+    <div class="status" id="status">正在加载字幕...</div>
+
+    <div class="watch-layout">
+      <div class="player">
+        <video id="video" controls preload="metadata" playsinline>
+          你的浏览器不支持 HTML5 video 标签。
+        </video>
+      </div>
+
+      <section class="subtitle-panel" aria-label="字幕列表">
+        <div class="subtitle-head">
+          <div class="subtitle-title">
+            <strong>字幕</strong>
+            <span>随播放进度高亮，点击任意字幕跳转</span>
+          </div>
+          <div class="offset-controls" aria-label="字幕时间偏移">
+            <button class="offset-button" id="offsetMinus" type="button" aria-label="字幕提前">-</button>
+            <span class="offset-value" id="offsetValue">+0.0s</span>
+            <button class="offset-button" id="offsetPlus" type="button" aria-label="字幕延后">+</button>
+          </div>
+        </div>
+        <div class="subtitle-list" id="subtitleList">
+          <div class="empty">正在读取字幕...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    const video = document.getElementById("video");
+    const title = document.getElementById("title");
+    const statusEl = document.getElementById("status");
+    const subtitleList = document.getElementById("subtitleList");
+    const offsetMinus = document.getElementById("offsetMinus");
+    const offsetPlus = document.getElementById("offsetPlus");
+    const offsetValue = document.getElementById("offsetValue");
+    const config = window.PEPPA_PLAYER_CONFIG || {};
+    const videoRootUrl = normalizeRootUrl(config.videoRootUrl || "");
+    const params = new URLSearchParams(window.location.search);
+    const episode = sanitizeEpisode(params.get("episode")) || "Peppa.Pig.S01E25.Not.Very.Well";
+    const subtitleUrl = `${episode}.srt`;
+    const videoUrl = videoRootUrl ? `${videoRootUrl}${seasonFolder(episode)}/${encodeURIComponent(episode).replace(/%2E/g, ".")}.mp4` : "";
+    const offsetStorageKey = `peppaSubtitleOffset:${episode}`;
+    const offsetStep = 0.5;
+
+    let subtitles = [];
+    let activeIndex = -1;
+    let subtitleOffset = readSavedOffset();
+
+    init();
+
+    async function init() {
+      syncAppHeight();
+      document.title = `${episode} Player`;
+      title.textContent = episode;
+      if (videoUrl) {
+        video.src = videoUrl;
+      } else {
+        statusEl.textContent = "缺少 config.js 视频配置";
+      }
+      updateOffsetDisplay();
+      bindVideoStatus();
+      bindOffsetControls();
+      setupMediaSession();
+      preventPageZoomGestures();
+      window.addEventListener("resize", syncAppHeight);
+      window.addEventListener("orientationchange", syncAppHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncAppHeight);
+      }
+
+      try {
+        const response = await fetch(subtitleUrl, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const text = await decodeSubtitleResponse(response);
+        subtitles = parseSrt(text);
+        renderSubtitles(subtitles);
+        updateActiveSubtitle();
+        statusEl.textContent = `已加载 ${subtitles.length} 条字幕`;
+      } catch (error) {
+        subtitleList.innerHTML = [
+          '<div class="empty">',
+          `字幕读取失败：${escapeHtml(subtitleUrl)}`,
+          '</div>'
+        ].join("");
+        statusEl.textContent = "字幕读取失败";
+      }
+    }
+
+    function bindVideoStatus() {
+      const messages = {
+        loadedmetadata: () => `视频时长 ${formatTime(video.duration)}`,
+        canplay: () => "视频可以播放",
+        playing: () => "正在播放",
+        pause: () => "已暂停",
+        waiting: () => "正在缓冲",
+        stalled: () => "加载停滞",
+        error: () => {
+          const code = video.error ? video.error.code : "unknown";
+          return `播放失败，错误代码 ${code}`;
+        }
+      };
+
+      Object.keys(messages).forEach((eventName) => {
+        video.addEventListener(eventName, () => {
+          statusEl.textContent = messages[eventName]();
+        });
+      });
+
+      video.addEventListener("timeupdate", updateActiveSubtitle);
+      video.addEventListener("timeupdate", updateMediaSessionPosition);
+      video.addEventListener("durationchange", updateMediaSessionPosition);
+      video.addEventListener("seeked", updateActiveSubtitle);
+    }
+
+    function setupMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: episode,
+        artist: "Peppa Pig",
+        album: "Peppa Pig"
+      });
+
+      setMediaSessionHandler("play", () => video.play());
+      setMediaSessionHandler("pause", () => video.pause());
+      setMediaSessionHandler("seekbackward", (details) => {
+        const seconds = details.seekOffset || 10;
+        video.currentTime = Math.max(0, video.currentTime - seconds);
+      });
+      setMediaSessionHandler("seekforward", (details) => {
+        const seconds = details.seekOffset || 10;
+        video.currentTime = Math.min(video.duration || Infinity, video.currentTime + seconds);
+      });
+      setMediaSessionHandler("seekto", (details) => {
+        if (details.fastSeek && "fastSeek" in video) {
+          video.fastSeek(details.seekTime);
+        } else {
+          video.currentTime = details.seekTime;
+        }
+      });
+      setMediaSessionHandler("previoustrack", jumpToPreviousSubtitle);
+      setMediaSessionHandler("nexttrack", jumpToNextSubtitle);
+    }
+
+    function setMediaSessionHandler(action, handler) {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch (error) {
+        // Some browsers expose Media Session but not every action.
+      }
+    }
+
+    function updateMediaSessionPosition() {
+      if (!("mediaSession" in navigator) || !("setPositionState" in navigator.mediaSession)) return;
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+
+      try {
+        navigator.mediaSession.playbackState = video.paused ? "paused" : "playing";
+        navigator.mediaSession.setPositionState({
+          duration: video.duration,
+          playbackRate: video.playbackRate,
+          position: video.currentTime
+        });
+      } catch (error) {
+        // Position state is best-effort on mobile browsers.
+      }
+    }
+
+    function jumpToPreviousSubtitle() {
+      if (!subtitles.length) return;
+      const subtitleTime = video.currentTime - subtitleOffset;
+      let index = 0;
+      for (let i = subtitles.length - 1; i >= 0; i -= 1) {
+        if (subtitles[i].start < subtitleTime - 1) {
+          index = i;
+          break;
+        }
+      }
+      video.currentTime = Math.max(0, subtitles[index].start + subtitleOffset + 0.01);
+    }
+
+    function jumpToNextSubtitle() {
+      if (!subtitles.length) return;
+      const subtitleTime = video.currentTime - subtitleOffset;
+      const index = subtitles.findIndex((item) => item.start > subtitleTime + 0.2);
+      if (index >= 0) video.currentTime = Math.max(0, subtitles[index].start + subtitleOffset + 0.01);
+    }
+
+    function bindOffsetControls() {
+      offsetMinus.addEventListener("click", () => adjustSubtitleOffset(-offsetStep));
+      offsetPlus.addEventListener("click", () => adjustSubtitleOffset(offsetStep));
+    }
+
+    function preventPageZoomGestures() {
+      let lastTouchEnd = 0;
+
+      document.addEventListener("gesturestart", preventDefault, { passive: false });
+      document.addEventListener("gesturechange", preventDefault, { passive: false });
+      document.addEventListener("gestureend", preventDefault, { passive: false });
+      document.addEventListener("dblclick", preventDefault, { passive: false });
+      document.addEventListener("touchend", (event) => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) event.preventDefault();
+        lastTouchEnd = now;
+      }, { passive: false });
+    }
+
+    function preventDefault(event) {
+      event.preventDefault();
+    }
+
+    function syncAppHeight() {
+      const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty("--app-height", `${height}px`);
+    }
+
+    function adjustSubtitleOffset(delta) {
+      subtitleOffset = Math.round((subtitleOffset + delta) * 10) / 10;
+      localStorage.setItem(offsetStorageKey, String(subtitleOffset));
+      updateOffsetDisplay();
+      activeIndex = -1;
+      updateActiveSubtitle();
+    }
+
+    function updateOffsetDisplay() {
+      const sign = subtitleOffset >= 0 ? "+" : "";
+      offsetValue.textContent = `${sign}${subtitleOffset.toFixed(1)}s`;
+    }
+
+    function readSavedOffset() {
+      const saved = Number(localStorage.getItem(offsetStorageKey));
+      return Number.isFinite(saved) ? saved : 0;
+    }
+
+    async function decodeSubtitleResponse(response) {
+      const buffer = await response.arrayBuffer();
+      const utf8 = new TextDecoder("utf-8").decode(buffer);
+      if (!utf8.includes("\uFFFD")) return utf8;
+
+      try {
+        const gbText = new TextDecoder("gb18030").decode(buffer);
+        const utf8Bad = countReplacementChars(utf8);
+        const gbBad = countReplacementChars(gbText);
+        return gbBad < utf8Bad ? gbText : utf8;
+      } catch (error) {
+        return utf8;
+      }
+    }
+
+    function countReplacementChars(value) {
+      return (value.match(/\uFFFD/g) || []).length;
+    }
+
+    function parseSrt(rawText) {
+      const normalized = rawText
+        .replace(/^\uFEFF/, "")
+        .replace(/\r/g, "")
+        .trim();
+
+      return normalized
+        .split(/\n{2,}/)
+        .map((block) => {
+          const lines = block
+            .split("\n")
+            .map((line) => line.replace(/\uFEFF/g, "").trim())
+            .filter(Boolean);
+
+          const timeLineIndex = lines.findIndex((line) => line.includes("-->"));
+          if (timeLineIndex === -1) return null;
+
+          const [startRaw, endRaw] = lines[timeLineIndex].split("-->").map((value) => value.trim());
+          const text = lines.slice(timeLineIndex + 1).join("\n");
+          if (!text) return null;
+
+          return {
+            start: toSeconds(startRaw),
+            end: toSeconds(endRaw),
+            text
+          };
+        })
+        .filter((item) => item && Number.isFinite(item.start) && Number.isFinite(item.end))
+        .sort((a, b) => a.start - b.start);
+    }
+
+    function renderSubtitles(items) {
+      if (!items.length) {
+        subtitleList.innerHTML = '<div class="empty">没有解析到字幕。</div>';
+        return;
+      }
+
+      subtitleList.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+
+      items.forEach((item, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "subtitle-row";
+        button.dataset.index = index;
+        button.innerHTML = [
+          `<span class="subtitle-time">${formatTime(item.start)}</span>`,
+          `<span class="subtitle-text">${escapeHtml(item.text).replace(/\n/g, "<br>")}</span>`
+        ].join("");
+        button.addEventListener("click", () => {
+          video.currentTime = Math.max(0, item.start + subtitleOffset + 0.01);
+          video.play().catch(() => {});
+          setActiveSubtitle(index, true);
+        });
+        fragment.appendChild(button);
+      });
+
+      subtitleList.appendChild(fragment);
+    }
+
+    function updateActiveSubtitle() {
+      const time = video.currentTime - subtitleOffset;
+      const index = subtitles.findIndex((item) => time >= item.start && time <= item.end);
+      setActiveSubtitle(index, false);
+    }
+
+    function setActiveSubtitle(index, forceScroll) {
+      if (index === activeIndex) return;
+
+      const previous = subtitleList.querySelector(".subtitle-row.is-active");
+      if (previous) previous.classList.remove("is-active");
+
+      activeIndex = index;
+      if (index < 0) return;
+
+      const row = subtitleList.querySelector(`[data-index="${index}"]`);
+      if (!row) return;
+
+      row.classList.add("is-active");
+      if (forceScroll || shouldAutoScroll(row)) {
+        row.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+
+    function shouldAutoScroll(row) {
+      const listRect = subtitleList.getBoundingClientRect();
+      const rowRect = row.getBoundingClientRect();
+      return rowRect.top < listRect.top + 40 || rowRect.bottom > listRect.bottom - 40;
+    }
+
+    function toSeconds(timeText) {
+      const match = timeText.match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+      if (!match) return Number.NaN;
+      const [, hours, minutes, seconds, milliseconds] = match;
+      return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds) + Number(milliseconds) / 1000;
+    }
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "0:00";
+      const total = Math.max(0, Math.floor(seconds));
+      const minutes = Math.floor(total / 60);
+      const rest = String(total % 60).padStart(2, "0");
+      return `${minutes}:${rest}`;
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function sanitizeEpisode(value) {
+      if (!value) return "";
+      const trimmed = value.trim();
+      return /^[A-Za-z0-9._, '\u2019-]+$/.test(trimmed) ? trimmed : "";
+    }
+
+    function normalizeRootUrl(value) {
+      return value ? value.replace(/\/?$/, "/") : "";
+    }
+
+    function seasonFolder(value) {
+      const match = value.match(/S(\d{2})E/i);
+      if (!match) return "Season%2001";
+      return `Season%20${match[1]}`;
+    }
+  </script>
+</body>
+</html>

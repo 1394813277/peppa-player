@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peppa Pig 字幕列表</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101316;
+      --panel: #1b2026;
+      --panel-strong: #232a32;
+      --text: #f4f6f8;
+      --muted: #a8b0ba;
+      --accent: #67b7ff;
+      --accent-soft: rgba(103, 183, 255, 0.14);
+      --border: #303844;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(100%, 900px);
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 4vw, 38px);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .hint {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .episode-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 52px;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .episode-link:hover,
+    .episode-link:focus-visible {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    .episode-title {
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+
+    .episode-action {
+      flex: 0 0 auto;
+      color: var(--accent);
+      font-size: 14px;
+    }
+
+    .empty {
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Peppa Pig 字幕列表</h1>
+    <p class="hint">检测当前部署目录中的 .srt 文件；有字幕的集数会显示在这里。</p>
+    <div class="list" id="episodeList">
+      <div class="empty">正在扫描字幕文件...</div>
+    </div>
+  </main>
+
+  <script>
+    const episodeList = document.getElementById("episodeList");
+
+    loadEpisodes();
+
+    async function loadEpisodes() {
+      try {
+        const response = await fetch(".", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const html = await response.text();
+        const episodes = parseDirectoryListing(html);
+        renderEpisodes(episodes);
+      } catch (error) {
+        episodeList.innerHTML = '<div class="empty">目录扫描失败。</div>';
+      }
+    }
+
+    function parseDirectoryListing(html) {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const names = [...doc.querySelectorAll("a")]
+        .map((link) => decodeURIComponent(link.getAttribute("href") || ""))
+        .filter((href) => href.endsWith(".srt"))
+        .map((href) => href.split("/").pop().replace(/\.srt$/i, ""))
+        .filter(Boolean);
+
+      return [...new Set(names)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    }
+
+    function renderEpisodes(episodes) {
+      if (!episodes.length) {
+        episodeList.innerHTML = '<div class="empty">还没有检测到字幕文件。</div>';
+        return;
+      }
+
+      episodeList.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+
+      episodes.forEach((episode) => {
+        const link = document.createElement("a");
+        link.className = "episode-link";
+        link.href = `peppa-player.html?episode=${encodeURIComponent(episode)}`;
+        link.innerHTML = [
+          `<span class="episode-title">${escapeHtml(episode)}</span>`,
+          '<span class="episode-action">播放</span>'
+        ].join("");
+        fragment.appendChild(link);
+      });
+
+      episodeList.appendChild(fragment);
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
